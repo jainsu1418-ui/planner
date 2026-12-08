@@ -1,0 +1,8 @@
+{
+  "appId": "com.studyrush.planner",
+  "appName": "StudyRush",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

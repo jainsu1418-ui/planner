@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StudyRush — Gen-Z Gamified Student Routine Planner</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #07070d;
+      --bg-card: rgba(19, 19, 32, 0.78);
+      --border-glow: rgba(139, 92, 246, 0.28);
+      --accent-lime: #a3e635;
+      --accent-violet: #8b5cf6;
+      --accent-cyan: #22d3ee;
+      --accent-coral: #fb7185;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.16), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.12), transparent 36%),
+        radial-gradient(circle at 50% 90%, rgba(163, 230, 53, 0.08), transparent 42%);
+    }
+    h1, h2, h3, .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+
+    /* Glassmorphism & Gen-Z Neon Borders */
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 10px 35px -10px rgba(0, 0, 0, 0.65);
+    }
+    .neon-ring {
+      box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.35), 0 0 24px rgba(139, 92, 246, 0.18);
+    }
+
+    /* Keyframe Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(-2deg); filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.8)); }
+      50% { transform: scale(1.12) rotate(3deg); filter: drop-shadow(0 0 12px rgba(251, 146, 60, 1)); }
+    }
+    @keyframes slideUpSpring {
+      0% { opacity: 0; transform: translateY(18px) scale(0.97); }
+      70% { opacity: 1; transform: translateY(-2px) scale(1.005); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.82); }
+      65% { opacity: 1; transform: scale(1.04); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes shimmerBar {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    @keyframes xpFloat {
+      0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+      20% { opacity: 1; transform: translateY(0) scale(1.08); }
+      80% { opacity: 1; transform: translateY(-18px) scale(1); }
+      100% { opacity: 0; transform: translateY(-30px) scale(0.95); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(163, 230, 53, 0); }
+    }
+
+    .anim-float { animation: floatSlow 3.4s ease-in-out infinite; }
+    .anim-flame { animation: flameFlicker 1.4s ease-in-out infinite; display: inline-block; }
+    .anim-slide-up { animation: slideUpSpring 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-pop { animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-pulse-lime { animation: pulseGlow 2.2s infinite; }
+    .xp-shimmer {
+      background: linear-gradient(90deg, #8b5cf6, #22d3ee, #a3e635, #8b5cf6);
+      background-size: 200% 100%;
+      animation: shimmerBar 3.2s linear infinite;
+    }
+    .xp-toast-float { animation: xpFloat 1.7s ease-out forwards; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+    ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.45); border-radius: 99px; }
+
+    /* Mobile App Shell */
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 92px;
+      position: relative;
+    }
+    @media (min-width: 768px) {
+      .app-shell {
+        max-width: 680px;
+        padding-top: 16px;
+      }
+    }
+    input, select, textarea {
+      color-scheme: dark;
+    }
+  </style>
+</head>
+<body>
+  <div id="xp-float-layer" class="fixed top-20 right-6 z-50 pointer-events-none flex flex-col gap-2"></div>
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+  <div class="app-shell px-3.5 pt-3">
+    <!-- Top Gamified HUD -->
+    <header class="glass-card neon-ring rounded-3xl p-4 mb-4 anim-slide-up">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-violet-500/30 shrink-0 anim-float">
+            <span class="text-xl font-bold text-white" id="hud-level-badge">L1</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">StudyRush</h1>
+              <span id="hud-rank-pill" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-lime-400/15 text-lime-300 border border-lime-400/30">Fresher</span>
+            </div>
+            <p class="text-xs text-slate-400 truncate" id="hud-subtitle">Student Quest Planner • Level Up Daily</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-orange-500/15 border border-orange-400/30">
+            <span class="anim-flame text-sm">🔥</span>
+            <span class="text-xs font-bold text-orange-300" id="hud-streak">1d</span>
+          </div>
+          <button type="button" id="btn-focus-timer-open" title="Focus Timer" class="p-2 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 hover:bg-cyan-500/25 active:scale-95 transition">
+            <i data-lucide="timer" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- XP Progress Bar & Quick Stats -->
+      <div class="mt-3.5">
+        <div class="flex items-center justify-between text-[11px] mb-1.5">
+          <span class="text-slate-300 font-medium"><span id="hud-xp-current" class="text-lime-300 font-bold">0</span> / <span id="hud-xp-next">200</span> XP</span>
+          <span class="text-cyan-300 font-semibold" id="hud-completion-rate">0% Quests Done</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-800/90 overflow-hidden p-0.5 border border-white/5">
+          <div id="hud-xp-bar" class="h-full rounded-full xp-shimmer transition-all duration-700 ease-out" style="width: 8%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- VIEW 1: QUEST BUILDER FORM (Form -> Table) -->
+    <main id="view-form" class="space-y-4 anim-slide-up">
+      <section class="glass-card rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3.5">
+          <div>
+            <h2 class="text-base font-bold flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-lime-400 anim-pulse-lime"></span>
+              <span id="form-mode-title">New Study Quest</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">Fill once — auto-syncs to your table with sub-slots</p>
+          </div>
+          <button type="button" id="btn-reset-form" class="text-xs px-2.5 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 active:scale-95 transition">
+            Clear
+          </button>
+        </div>
+
+        <form id="quest-form" class="space-y-3.5">
+          <input type="hidden" id="editing-slot-id" value="" />
+
+          <!-- Core Row: Date & Category -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Date</label>
+              <input type="date" id="field-date" required class="w-full rounded-2xl bg-slate-900/80 border border-white/10 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-violet-400 transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Study Type</label>
+              <select id="field-category" class="w-full rounded-2xl bg-slate-900/80 border border-white/10 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-violet-400 transition">
+                <option value="Lecture">🎓 Lecture</option>
+                <option value="Self-Study">📚 Self-Study</option>
+                <option value="Revision">⚡ Revision</option>
+                <option value="Assignment">📝 Assignment</option>
+                <option value="Mock Test">🎯 Mock Test</option>
+                <option value="Lab / Practical">🧪 Lab / Practical</option>
+                <option value="Doubt Prep">💡 Doubt Prep</option>
+                <option value="Break">☕ Recharge Break</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Core Row: Main Slot Title & Time -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Main Slot Title *</label>
+            <input type="text" id="field-title" required placeholder="e.g., Physics — Electrostatics Grind" class="w-full rounded-2xl bg-slate-900/80 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-lime-400 transition" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Start Time</label>
+              <input type="time" id="field-start" value="18:00" required class="w-full rounded-2xl bg-slate-900/80 border border-white/10 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">End Time</label>
+              <input type="time" id="field-end" value="20:00" required class="w-full rounded-2xl bg-slate-900/80 border border-white/10 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 transition" />
+            </div>
+          </div>
+
+          <!-- Dynamic Customizable Student Fields -->
+          <div id="dynamic-fields-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+          <!-- Status Selector -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">Initial Status</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-status-opt="Planned" class="status-opt-btn py-2 rounded-2xl text-xs font-semibold border transition active:scale-95 bg-violet-500/20 border-violet-400 text-violet-200">⏳ Planned</button>
+              <button type="button" data-status-opt="In Progress" class="status-opt-btn py-2 rounded-2xl text-xs font-semibold border transition active:scale-95 bg-slate-900/70 border-white/10 text-slate-400">⚡ Active</button>
+              <button type="button" data-status-opt="Done" class="status-opt-btn py-2 rounded-2xl text-xs font-semibold border transition active:scale-95 bg-slate-900/70 border-white/10 text-slate-400">✅ Done</button>
+            </div>
+          </div>
+
+          <!-- Sub-Slot Builder inside Form -->
+          <div class="rounded-2xl bg-slate-900/65 border border-violet-500/25 p-3">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <h3 class="text-xs font-bold text-violet-200 flex items-center gap-1.5">
+                  <i data-lucide="git-branch" class="w-3.5 h-3.5 text-cyan-400"></i>
+                  Sub-Slots (Break Down This Slot)
+                </h3>
+                <p class="text-[10px] text-slate-400">Split big blocks into micro-wins (+15 XP each)</p>
+              </div>
+              <button type="button" id="btn-add-subslot" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Sub-Slot
+              </button>
+            </div>
+            <div id="form-subslots-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" id="btn-submit-quest" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-lime-400 via-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-lime-400/25 hover:brightness-105 active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span id="submit-btn-text">Lock In Quest & Fill Table</span>
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- VIEW 2: LIVE DATA TABLE & CARD VIEW -->
+    <main id="view-table" class="hidden space-y-3.5 anim-slide-up">
+      <!-- Controls & Filters -->
+      <section class="glass-card rounded-3xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="filter-search" placeholder="Search subject, topic, sub-slot..." class="w-full rounded-2xl bg-slate-900/80 border border-white/10 pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div class="flex bg-slate-900/90 p-1 rounded-2xl border border-white/10 shrink-0">
+            <button type="button" id="btn-mode-table" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-violet-500 text-white transition">Table</button>
+            <button type="button" id="btn-mode-cards" class="px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition">Cards</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <select id="filter-category" class="rounded-xl bg-slate-900/80 border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-200 focus:outline-none">
+            <option value="ALL">All Study Types</option>
+            <option value="Lecture">Lecture</option>
+            <option value="Self-Study">Self-Study</option>
+            <option value="Revision">Revision</option>
+            <option value="Assignment">Assignment</option>
+            <option value="Mock Test">Mock Test</option>
+            <option value="Lab / Practical">Lab / Practical</option>
+            <option value="Doubt Prep">Doubt Prep</option>
+            <option value="Break">Break</option>
+          </select>
+          <select id="filter-status" class="rounded-xl bg-slate-900/80 border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-200 focus:outline-none">
+            <option value="ALL">All Status</option>
+            <option value="Planned">Planned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Done">Done</option>
+          </select>
+          <button type="button" id="btn-jump-add" class="ml-auto shrink-0 px-3 py-1.5 rounded-xl bg-lime-400/20 border border-lime-400/40 text-lime-300 text-[11px] font-bold active:scale-95 transition">
+            + New Slot
+          </button>
+        </div>
+      </section>
+
+      <!-- Table Container -->
+      <section id="table-mode-container" class="glass-card rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[600px]" id="routine-data-table">
+            <thead>
+              <tr id="table-header-row" class="bg-white/5 text-[10px] uppercase tracking-wider text-slate-400 border-b border-white/10"></tr>
+            </thead>
+            <tbody id="table-body" class="divide-y divide-white/5 text-xs"></tbody>
+          </table>
+        </div>
+        <div id="table-empty-state" class="hidden p-8 text-center">
+          <p class="text-sm font-semibold text-slate-300">No study quests match your filter</p>
+          <p class="text-xs text-slate-500 mt-1">Tap "+ New Slot" to build your first routine block.</p>
+        </div>
+      </section>
+
+      <!-- Mobile Card / Timeline Container -->
+      <section id="cards-mode-container" class="hidden space-y-3"></section>
+    </main>
+
+    <!-- VIEW 3: CUSTOMIZE FORM & PLANNER FIELDS -->
+    <main id="view-customize" class="hidden space-y-4 anim-slide-up">
+      <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-400"></i>
+            Design Your Own Planner
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Toggle built-in fields or create custom fields. Changes update both the Form and Data Table instantly.</p>
+        </div>
+
+        <!-- Toggle Existing Fields -->
+        <div class="space-y-2" id="customize-fields-list"></div>
+
+        <!-- Add Brand New Custom Field -->
+        <div class="rounded-2xl bg-slate-900/75 border border-cyan-500/25 p-3.5 space-y-3">
+          <h3 class="text-xs font-bold text-cyan-200">+ Create Custom Field</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input type="text" id="new-custom-label" placeholder="Field Name (e.g., Pomodoros, Marks)" class="rounded-xl bg-slate-950/80 border border-white/10 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+            <select id="new-custom-type" class="rounded-xl bg-slate-950/80 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
+              <option value="text">Text Input</option>
+              <option value="number">Number</option>
+              <option value="select">Dropdown Options</option>
+            </select>
+          </div>
+          <input type="text" id="new-custom-options" placeholder="If Dropdown: comma-separated (e.g., Easy, Medium, Hard)" class="hidden w-full rounded-xl bg-slate-950/80 border border-white/10 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+          <button type="button" id="btn-create-custom-field" class="w-full py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold active:scale-95 transition">
+            Add Field to Form & Table
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 4: EXPORT (PDF, EXCEL, SHEETS) & STATS -->
+    <main id="view-export" class="hidden space-y-4 anim-slide-up">
+      <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+        <h2 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="trophy" class="w-4 h-4 text-lime-400"></i>
+          Your Student Stats
+        </h2>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="rounded-2xl bg-white/5 p-3 border border-white/5">
+            <div class="text-lg font-extrabold text-lime-300" id="stat-total-slots">0</div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wide">Main Slots</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 p-3 border border-white/5">
+            <div class="text-lg font-extrabold text-cyan-300" id="stat-total-subslots">0</div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wide">Sub-Slots</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 p-3 border border-white/5">
+            <div class="text-lg font-extrabold text-violet-300" id="stat-study-hours">0h</div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wide">Planned Hrs</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+        <h2 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="download" class="w-4 h-4 text-violet-400"></i>
+          Export Routine
+        </h2>
+        <p class="text-xs text-slate-400">Download your complete timetable (including sub-slots & custom columns) anytime.</p>
+
+        <div class="space-y-2.5 pt-1">
+          <button type="button" id="btn-export-pdf" class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-rose-500/20 to-orange-500/20 border border-rose-400/35 hover:border-rose-400/70 flex items-center justify-between active:scale-[0.98] transition">
+            <div class="flex items-center gap-3 text-left">
+              <div class="w-9 h-9 rounded-xl bg-rose-500/25 flex items-center justify-center text-rose-300">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">Export to PDF</div>
+                <div class="text-[11px] text-slate-400">Clean printable student timetable</div>
+              </div>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-rose-300"></i>
+          </button>
+
+          <button type="button" id="btn-export-xlsx" class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-emerald-500/20 to-lime-500/20 border border-emerald-400/35 hover:border-emerald-400/70 flex items-center justify-between active:scale-[0.98] transition">
+            <div class="flex items-center gap-3 text-left">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/25 flex items-center justify-center text-emerald-300">
+                <i data-lucide="sheet" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">Export to Excel (.xlsx)</div>
+                <div class="text-[11px] text-slate-400">Multi-sheet workbook with summary</div>
+              </div>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-300"></i>
+          </button>
+
+          <button type="button" id="btn-export-csv" class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-cyan-500/20 to-blue-500/20 border border-cyan-400/35 hover:border-cyan-400/70 flex items-center justify-between active:scale-[0.98] transition">
+            <div class="flex items-center gap-3 text-left">
+              <div class="w-9 h-9 rounded-xl bg-cyan-500/25 flex items-center justify-center text-cyan-300">
+                <i data-lucide="table" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">Export for Google Sheets (.csv)</div>
+                <div class="text-[11px] text-slate-400">1-click import into Google Sheets</div>
+              </div>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-cyan-300"></i>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar -->
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[94%] max-w-[500px] z-40 glass-card neon-ring rounded-3xl px-2 py-2 flex items-center justify-around">
+      <button type="button" data-tab="form" class="nav-tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-lime-300 bg-lime-400/15 transition active:scale-95">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Form</span>
+      </button>
+      <button type="button" data-tab="table" class="nav-tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-slate-400 hover:text-white transition active:scale-95">
+        <i data-lucide="table-2" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Table</span>
+      </button>
+      <button type="button" data-tab="customize" class="nav-tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-slate-400 hover:text-white transition active:scale-95">
+        <i data-lucide="sliders" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Customize</span>
+      </button>
+      <button type="button" data-tab="export" class="nav-tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl text-slate-400 hover:text-white transition active:scale-95">
+        <i data-lucide="share-2" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Export</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Focus Timer Modal -->
+  <div id="focus-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card neon-ring rounded-3xl p-6 w-full max-w-xs text-center space-y-4 anim-pop">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Focus Sprint</span>
+        <button type="button" id="btn-focus-close" class="p-1 rounded-xl bg-white/5 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="text-5xl font-extrabold font-display tracking-tight text-white" id="focus-display">25:00</div>
+      <p class="text-xs text-slate-400" id="focus-label">Lock in and earn +30 bonus XP!</p>
+      <div class="flex items-center justify-center gap-2">
+        <button type="button" id="btn-focus-toggle" class="px-5 py-2.5 rounded-2xl bg-lime-400 text-slate-950 font-bold text-xs active:scale-95 transition">Start</button>
+        <button type="button" id="btn-focus-reset" class="px-4 py-2.5 rounded-2xl bg-white/10 text-white font-bold text-xs active:scale-95 transition">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'studyrush_v1_state';
+      const todayISO = new Date().toISOString().split('T')[0];
+
+      const DEFAULT_FIELDS = [
+        { id: 'subject', label: 'Subject', type: 'text', placeholder: 'e.g., Physics, DSA, Biology', enabled: true, system: true },
+        { id: 'topic', label: 'Topic / Chapter', type: 'text', placeholder: 'e.g., Electrostatics Ch-1', enabled: true, system: true },
+        { id: 'priority', label: 'Priority', type: 'select', options: ['High 🔥', 'Medium ⚡', 'Chill 🌿'], enabled: true, system: true },
+        { id: 'target', label: 'Target / Goal', type: 'text', placeholder: 'e.g., 25 Numericals + Notes', enabled: true, system: true },
+        { id: 'difficulty', label: 'Difficulty', type: 'select', options: ['Easy', 'Moderate', 'Boss Level'], enabled: false, system: true },
+        { id: 'notes', label: 'Quick Notes', type: 'text', placeholder: 'Formulas or page numbers...', enabled: false, system: true }
+      ];
+
+      const SAMPLE_SLOTS = [
+        {
+          id: 'slot_demo_1',
+          date: todayISO,
+          category: 'Self-Study',
+          title: 'Physics — Electrostatics Deep Dive',
+          start: '17:00',
+          end: '19:30',
+          status: 'In Progress',
+          customValues: {
+            subject: 'Physics',
+            topic: 'Gauss Law & Electric Flux',
+            priority: 'High 🔥',
+            target: '20 PYQs + Formula Sheet'
+          },
+          subSlots: [
+            { id: 'sub_1', title: 'Concept Video + Notes', start: '17:00', end: '17:50', status: 'Done' },
+            { id: 'sub_2', title: 'Solve 20 PYQs', start: '17:55', end: '18:55', status: 'Planned' },
+            { id: 'sub_3', title: 'Quick Formula Flashcards', start: '19:00', end: '19:30', status: 'Planned' }
+          ]
+        },
+        {
+          id: 'slot_demo_2',
+          date: todayISO,
+          category: 'Mock Test',
+          title: 'Math — Calculus Timed Sprint',
+          start: '20:00',
+          end: '21:15',
+          status: 'Planned',
+          customValues: {
+            subject: 'Mathematics',
+            topic: 'Definite Integration',
+            priority: 'Medium ⚡',
+            target: '85%+ Accuracy'
+          },
+          subSlots: [
+            { id: 'sub_4', title: '45-min Timed Quiz', start: '20:00', end: '20:45', status: 'Planned' },
+            { id: 'sub_5', title: 'Error Log Review', start: '20:45', end: '21:15', status: 'Planned' }
+          ]
+        }
+      ];
+
+      let state = loadState();
+      let currentTab = 'form';
+      let tableDisplayMode = 'table';
+      let formStatus = 'Planned';
+      let draftSubSlots = [];
+      let expandedSlots = {};
+      let focusSeconds = 25 * 60;
+      let focusTimerId = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.slots) && Array.isArray(parsed.fields)) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return {
+          xp: 65,
+          streak: 1,
+          fields: JSON.parse(JSON.stringify(DEFAULT_FIELDS)),
+          slots: JSON.parse(JSON.stringify(SAMPLE_SLOTS))
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function showToast(msg, tone) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = tone === 'error'
+          ? 'bg-rose-950/90 border-rose-400/50 text-rose-100'
+          : 'bg-slate-900/95 border-lime-400/50 text-lime-100';
+        el.className = 'pointer-events-auto px-4 py-2.5 rounded-2xl border text-xs font-semibold shadow-xl anim-pop text-center ' + colors;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => { el.remove(); }, 2600);
+      }
+
+      function spawnXpPopup(amount) {
+        const layer = document.getElementById('xp-float-layer');
+        const el = document.createElement('div');
+        el.className = 'px-3 py-1 rounded-full bg-lime-400 text-slate-950 font-extrabold text-xs shadow-lg xp-toast-float';
+        el.textContent = (amount >= 0 ? '+' : '') + amount + ' XP';
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 1700);
+      }
+
+      function fireConfetti() {
+        if (typeof confetti === 'function') {
+          confetti({
+            particleCount: 55,
+            spread: 68,
+            origin: { y: 0.72 },
+            colors: ['#a3e635', '#8b5cf6', '#22d3ee', '#fb7185']
+          });
+        }
+      }
+
+      function awardXp(amount) {
+        const prevLevel = Math.floor(state.xp / 200) + 1;
+        state.xp = Math.max(0, state.xp + amount);
+        const newLevel = Math.floor(state.xp / 200) + 1;
+        if (amount > 0) spawnXpPopup(amount);
+        if (newLevel > prevLevel) {
+          fireConfetti();
+          showToast('LEVEL UP! Welcome to Level ' + newLevel + '!');
+        }
+        saveState();
+        renderHud();
+      }
+
+      function getRankTitle(level) {
+        if (level <= 1) return 'Fresher';
+        if (level === 2) return 'Grinder';
+        if (level === 3) return 'Focus Wizard';
+        if (level === 4) return 'Exam Boss';
+        return "Dean's Legend";
+      }
+
+      function calcMinutes(start, end) {
+        if (!start || !end) return 0;
+        const [sh, sm] = start.split(':').map(Number);
+        const [eh, em] = end.split(':').map(Number);
+        let diff = (eh * 60 + em) - (sh * 60 + sm);
+        if (diff < 0) diff += 24 * 60;
+        return diff;
+      }
+
+      function formatDuration(mins) {
+        if (mins <= 0) return '0m';
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h && m) return h + 'h ' + m + 'm';
+        return h ? h + 'h' : m + 'm';
+      }
+
+      function renderHud() {
+        const level = Math.floor(state.xp / 200) + 1;
+        const xpInLevel = state.xp % 200;
+        const pct = Math.max(6, Math.round((xpInLevel / 200) * 100));
+
+        document.getElementById('hud-level-badge').textContent = 'L' + level;
+        document.getElementById('hud-rank-pill').textContent = getRankTitle(level);
+        document.getElementById('hud-xp-current').textContent = xpInLevel;
+        document.getElementById('hud-xp-next').textContent = '200';
+        document.getElementById('hud-xp-bar').style.width = pct + '%';
+        document.getElementById('hud-streak').textContent = state.streak + 'd';
+
+        const total = state.slots.length;
+        const done = state.slots.filter(s => s.status === 'Done').length;
+        const rate = total ? Math.round((done / total) * 100) : 0;
+        document.getElementById('hud-completion-rate').textContent = rate + '% Quests Done';
+
+        // Update Stats view
+        document.getElementById('stat-total-slots').textContent = total;
+        const totalSubs = state.slots.reduce((acc, s) => acc + (s.subSlots ? s.subSlots.length : 0), 0);
+        document.getElementById('stat-total-subslots').textContent = totalSubs;
+        const totalMins = state.slots.reduce((acc, s) => acc + calcMinutes(s.start, s.end), 0);
+        document.getElementById('stat-study-hours').textContent = (totalMins / 60).toFixed(1) + 'h';
+      }
+
+      function switchTab(tab) {
+        currentTab = tab;
+        ['form', 'table', 'customize', 'export'].forEach(t => {
+          const el = document.getElementById('view-' + t);
+          if (t === tab) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        });
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          const active = btn.getAttribute('data-tab') === tab;
+          btn.className = 'nav-tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-2xl transition active:scale-95 ' +
+            (active ? 'text-lime-300 bg-lime-400/15' : 'text-slate-400 hover:text-white');
+        });
+        if (tab === 'table') renderTableAndCards();
+        if (tab === 'customize') renderCustomize();
+        if (tab === 'export') renderHud();
+      }
+
+      function renderDynamicFormFields(existingValues) {
+        const container = document.getElementById('dynamic-fields-container');
+        container.innerHTML = '';
+        const enabledFields = state.fields.filter(f => f.enabled);
+        enabledFields.forEach(f => {
+          const wrap = document.createElement('div');
+          const label = document.createElement('label');
+          label.className = 'block text-[11px] font-semibold text-slate-300 mb-1';
+          label.textContent = f.label;
+          wrap.appendChild(label);
+
+          const val = existingValues && existingValues[f.id] !== undefined ? existingValues[f.id] : '';
+          let input;
+          if (f.type === 'select') {
+            input = document.createElement('select');
+            input.className = 'w-full rounded-2xl bg-slate-900/80 border border-white/10 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-violet-400 transition';
+            (f.options || []).forEach(opt => {
+              const o = document.createElement('option');
+              o.value = opt;
+              o.textContent = opt;
+              if (val === opt) o.selected = true;
+              input.appendChild(o);
+            });
+          } else {
+            input = document.createElement('input');
+            input.type = f.type === 'number' ? 'number' : 'text';
+            input.value = val;
+            input.placeholder = f.placeholder || ('Enter ' + f.label);
+            input.className = 'w-full rounded-2xl bg-slate-900/80 border border-white/10 px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-400 transition';
+          }
+          input.setAttribute('data-custom-field-id', f.id);
+          wrap.appendChild(input);
+          container.appendChild(wrap);
+        });
+      }
+
+      function setFormStatus(status) {
+        formStatus = status;
+        document.querySelectorAll('.status-opt-btn').forEach(btn => {
+          const isMatch = btn.getAttribute('data-status-opt') === status;
+          btn.className = 'status-opt-btn py-2 rounded-2xl text-xs font-semibold border transition active:scale-95 ' +
+            (isMatch
+              ? 'bg-violet-500/25 border-violet-400 text-violet-100 shadow-sm'
+              : 'bg-slate-900/70 border-white/10 text-slate-400');
+        });
+      }
+
+      function renderDraftSubSlots() {
+        const list = document.getElementById('form-subslots-list');
+        list.innerHTML = '';
+        if (!draftSubSlots.length) {
+          list.innerHTML = '<p class="text-[11px] text-slate-500 italic">No sub-slots added yet. Tap "+ Add Sub-Slot" to split this block.</p>';
+          return;
+        }
+        draftSubSlots.forEach((sub, idx) => {
+          const row = document.createElement('div');
+          row.className = 'rounded-2xl bg-slate-950/75 border border-white/10 p-2.5 space-y-2 anim-pop';
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300">#${idx + 1}</span>
+              <input type="text" data-sub-idx="${idx}" data-sub-key="title" value="${escapeHtml(sub.title)}" placeholder="Sub-slot task (e.g., Solve 15 MCQs)" class="flex-1 rounded-xl bg-slate-900 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400" />
+              <button type="button" data-remove-sub="${idx}" class="p-1.5 rounded-xl bg-rose-500/15 text-rose-300 hover:bg-rose-500/30 active:scale-95 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <input type="time" data-sub-idx="${idx}" data-sub-key="start" value="${sub.start}" class="rounded-xl bg-slate-900 border border-white/10 px-2 py-1 text-[11px] text-white" />
+              <input type="time" data-sub-idx="${idx}" data-sub-key="end" value="${sub.end}" class="rounded-xl bg-slate-900 border border-white/10 px-2 py-1 text-[11px] text-white" />
+              <select data-sub-idx="${idx}" data-sub-key="status" class="rounded-xl bg-slate-900 border border-white/10 px-2 py-1 text-[11px] text-white">
+                <option value="Planned" ${sub.status === 'Planned' ? 'selected' : ''}>Planned</option>
+                <option value="In Progress" ${sub.status === 'In Progress' ? 'selected' : ''}>Active</option>
+                <option value="Done" ${sub.status === 'Done' ? 'selected' : ''}>Done</option>
+              </select>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+      }
+
+      function resetForm() {
+        document.getElementById('editing-slot-id').value = '';
+        document.getElementById('form-mode-title').textContent = 'New Study Quest';
+        document.getElementById('submit-btn-text').textContent = 'Lock In Quest & Fill Table';
+        document.getElementById('field-date').value = todayISO;
+        document.getElementById('field-category').value = 'Self-Study';
+        document.getElementById('field-title').value = '';
+        document.getElementById('field-start').value = '18:00';
+        document.getElementById('field-end').value = '20:00';
+        setFormStatus('Planned');
+        draftSubSlots = [];
+        renderDynamicFormFields({});
+        renderDraftSubSlots();
+      }
+
+      function getFilteredSlots() {
+        const q = (document.getElementById('filter-search').value || '').toLowerCase().trim();
+        const cat = document.getElementById('filter-category').value;
+        const st = document.getElementById('filter-status').value;
+
+        return state.slots.filter(slot => {
+          if (cat !== 'ALL' && slot.category !== cat) return false;
+          if (st !== 'ALL' && slot.status !== st) return false;
+          if (!q) return true;
+          const hay = [
+            slot.title,
+            slot.category,
+            slot.date,
+            ...Object.values(slot.customValues || {}),
+            ...(slot.subSlots || []).map(ss => ss.title)
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      function statusBadgeHtml(status) {
+        if (status === 'Done') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-lime-400/20 text-lime-300 border border-lime-400/30">Done</span>';
+        if (status === 'In Progress') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">Active</span>';
+        return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-400/20 text-violet-200 border border-violet-400/30">Planned</span>';
+      }
+
+      function renderTableAndCards() {
+        const slots = getFilteredSlots();
+        const enabledFields = state.fields.filter(f => f.enabled);
+        const headerRow = document.getElementById('table-header-row');
+        const tbody = document.getElementById('table-body');
+        const emptyEl = document.getElementById('table-empty-state');
+        const cardsContainer = document.getElementById('cards-mode-container');
+
+        headerRow.innerHTML = '<th class="py-2.5 px-3">Done</th><th class="py-2.5 px-3">Time</th><th class="py-2.5 px-3">Quest / Sub-Slots</th><th class="py-2.5 px-3">Type</th>' +
+          enabledFields.map(f => '<th class="py-2.5 px-3">' + escapeHtml(f.label) + '</th>').join('') +
+          '<th class="py-2.5 px-3">Status</th><th class="py-2.5 px-3 text-right">Actions</th>';
+
+        tbody.innerHTML = '';
+        cardsContainer.innerHTML = '';
+
+        if (!slots.length) {
+          emptyEl.classList.remove('hidden');
+          cardsContainer.innerHTML = '<div class="glass-card rounded-3xl p-8 text-center text-xs text-slate-400">No study quests found. Tap "+ New Slot" to create one!</div>';
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        slots.forEach(slot => {
+          const isDone = slot.status === 'Done';
+          const subs = slot.subSlots || [];
+          const hasSubs = subs.length > 0;
+          const isExpanded = expandedSlots[slot.id] !== false;
+          const dur = formatDuration(calcMinutes(slot.start, slot.end));
+
+          // Main Table Row
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-white/[0.03] transition ' + (isDone ? 'opacity-70' : '');
+          tr.innerHTML = `
+            <td class="py-3 px-3">
+              <button type="button" data-toggle-slot="${slot.id}" class="w-5 h-5 rounded-lg border flex items-center justify-center transition active:scale-90 ${isDone ? 'bg-lime-400 border-lime-400 text-slate-950' : 'border-white/25 text-transparent hover:border-lime-400'}">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="font-semibold text-white">${slot.start} - ${slot.end}</div>
+              <div class="text-[10px] text-slate-400">${slot.date} • ${dur}</div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-1.5">
+                ${hasSubs ? `<button type="button" data-expand-slot="${slot.id}" class="p-0.5 rounded bg-white/10 text-cyan-300"><i data-lucide="${isExpanded ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5"></i></button>` : ''}
+                <span class="font-bold ${isDone ? 'line-through text-slate-400' : 'text-white'}">${escapeHtml(slot.title)}</span>
+              </div>
+              ${hasSubs ? `<div class="text-[10px] text-cyan-300 mt-0.5">${subs.filter(x => x.status === 'Done').length}/${subs.length} sub-slots done</div>` : ''}
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap text-slate-300">${escapeHtml(slot.category)}</td>
+            ${enabledFields.map(f => `<td class="py-3 px-3 text-slate-300">${escapeHtml((slot.customValues && slot.customValues[f.id]) || '—')}</td>`).join('')}
+            <td class="py-3 px-3 whitespace-nowrap">${statusBadgeHtml(slot.status)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button type="button" data-edit-slot="${slot.id}" class="p-1.5 rounded-xl bg-white/5 hover:bg-violet-500/25 text-violet-300 mr-1" title="Edit in Form"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-delete-slot="${slot.id}" class="p-1.5 rounded-xl bg-white/5 hover:bg-rose-500/25 text-rose-300" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+
+          // Sub-Slot Table Rows
+          if (hasSubs && isExpanded) {
+            subs.forEach(sub => {
+              const subDone = sub.status === 'Done';
+              const str = document.createElement('tr');
+              str.className = 'bg-violet-950/20 text-[11px]';
+              str.innerHTML = `
+                <td class="py-2 px-3 pl-6">
+                  <button type="button" data-toggle-sub="${slot.id}::${sub.id}" class="w-4 h-4 rounded border flex items-center justify-center transition active:scale-90 ${subDone ? 'bg-cyan-400 border-cyan-400 text-slate-950' : 'border-cyan-400/40 text-transparent'}">
+                    <i data-lucide="check" class="w-3 h-3"></i>
+                  </button>
+                </td>
+                <td class="py-2 px-3 text-cyan-300/90 whitespace-nowrap">${sub.start} - ${sub.end}</td>
+                <td class="py-2 px-3 pl-5 text-slate-200" colspan="${enabledFields.length + 2}">
+                  <span class="text-cyan-400 mr-1">↳</span>
+                  <span class="${subDone ? 'line-through text-slate-500' : ''}">${escapeHtml(sub.title)}</span>
+                </td>
+                <td class="py-2 px-3 whitespace-nowrap">${statusBadgeHtml(sub.status)}</td>
+                <td class="py-2 px-3"></td>
+              `;
+              tbody.appendChild(str);
+            });
+          }
+
+          // Mobile Card View
+          const card = document.createElement('div');
+          card.className = 'glass-card rounded-3xl p-4 space-y-2.5 anim-slide-up ' + (isDone ? 'opacity-75' : '');
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5">
+                <button type="button" data-toggle-slot="${slot.id}" class="mt-0.5 w-6 h-6 rounded-xl border flex items-center justify-center shrink-0 transition active:scale-90 ${isDone ? 'bg-lime-400 border-lime-400 text-slate-950' : 'border-white/25 text-transparent'}">
+                  <i data-lucide="check" class="w-4 h-4"></i>
+                </button>
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[11px] font-bold text-cyan-300">${slot.start} - ${slot.end} (${dur})</span>
+                    ${statusBadgeHtml(slot.status)}
+                  </div>
+                  <h3 class="text-sm font-bold mt-0.5 ${isDone ? 'line-through text-slate-400' : 'text-white'}">${escapeHtml(slot.title)}</h3>
+                  <p class="text-[11px] text-slate-400">${escapeHtml(slot.category)} • ${slot.date}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-edit-slot="${slot.id}" class="p-1.5 rounded-xl bg-white/5 text-violet-300"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-delete-slot="${slot.id}" class="p-1.5 rounded-xl bg-white/5 text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${enabledFields.map(f => {
+                const v = slot.customValues && slot.customValues[f.id];
+                return v ? `<span class="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[10px] text-slate-300"><strong class="text-slate-400">${escapeHtml(f.label)}:</strong> ${escapeHtml(v)}</span>` : '';
+              }).join('')}
+            </div>
+            ${hasSubs ? `
+              <div class="pt-2 border-t border-white/10 space-y-1.5">
+                ${subs.map(sub => {
+                  const subDone = sub.status === 'Done';
+                  return `
+                    <div class="flex items-center justify-between gap-2 text-xs bg-slate-900/60 rounded-xl px-2.5 py-1.5">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <button type="button" data-toggle-sub="${slot.id}::${sub.id}" class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ${subDone ? 'bg-cyan-400 border-cyan-400 text-slate-950' : 'border-cyan-400/40 text-transparent'}">
+                          <i data-lucide="check" class="w-3 h-3"></i>
+                        </button>
+                        <span class="truncate ${subDone ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(sub.title)}</span>
+                      </div>
+                      <span class="text-[10px] text-cyan-300 shrink-0">${sub.start}-${sub.end}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          `;
+          cardsContainer.appendChild(card);
+        });
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderCustomize() {
+        const list = document.getElementById('customize-fields-list');
+        list.innerHTML = '';
+        state.fields.forEach(f => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-3 rounded-2xl bg-slate-900/70 border border-white/10 px-3.5 py-2.5';
+          row.innerHTML = `
+            <div>
+              <div class="text-xs font-bold text-white">${escapeHtml(f.label)}</div>
+              <div class="text-[10px] text-slate-400 uppercase">${f.type}${f.system ? '' : ' • Custom'}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              ${!f.system ? `<button type="button" data-del-field="${f.id}" class="p-1.5 rounded-xl bg-rose-500/15 text-rose-300 text-xs"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+              <button type="button" data-toggle-field="${f.id}" class="px-3 py-1 rounded-xl text-[11px] font-bold transition ${f.enabled ? 'bg-lime-400/20 text-lime-300 border border-lime-400/40' : 'bg-white/5 text-slate-400 border border-white/10'}">
+                ${f.enabled ? 'Active' : 'Hidden'}
+              </button>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.querySelectorAll('.status-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => setFormStatus(btn.getAttribute('data-status-opt')));
+      });
+
+      document.getElementById('btn-add-subslot').addEventListener('click', () => {
+        const parentStart = document.getElementById('field-start').value || '18:00';
+        const parentEnd = document.getElementById('field-end').value || '19:00';
+        draftSubSlots.push({
+          id: 'sub_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          title: '',
+          start: parentStart,
+          end: parentEnd,
+          status: 'Planned'
+        });
+        renderDraftSubSlots();
+      });
+
+      document.getElementById('form-subslots-list').addEventListener('input', e => {
+        const idx = e.target.getAttribute('data-sub-idx');
+        const key = e.target.getAttribute('data-sub-key');
+        if (idx !== null && key) {
+          draftSubSlots[Number(idx)][key] = e.target.value;
+        }
+      });
+
+      document.getElementById('form-subslots-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-remove-sub]');
+        if (btn) {
+          const idx = Number(btn.getAttribute('data-remove-sub'));
+          draftSubSlots.splice(idx, 1);
+          renderDraftSubSlots();
+        }
+      });
+
+      document.getElementById('btn-reset-form').addEventListener('click', () => {
+        resetForm();
+        showToast('Form cleared');
+      });
+
+      document.getElementById('quest-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const editingId = document.getElementById('editing-slot-id').value;
+        const customValues = {};
+        document.querySelectorAll('[data-custom-field-id]').forEach(el => {
+          customValues[el.getAttribute('data-custom-field-id')] = el.value;
+        });
+
+        const cleanedSubs = draftSubSlots
+          .filter(s => s.title.trim() !== '')
+          .map(s => ({ ...s, title: s.title.trim() }));
+
+        const slotObj = {
+          id: editingId || ('slot_' + Date.now()),
+          date: document.getElementById('field-date').value || todayISO,
+          category: document.getElementById('field-category').value,
+          title: document.getElementById('field-title').value.trim(),
+          start: document.getElementById('field-start').value,
+          end: document.getElementById('field-end').value,
+          status: formStatus,
+          customValues,
+          subSlots: cleanedSubs
+        };
+
+        if (editingId) {
+          const idx = state.slots.findIndex(s => s.id === editingId);
+          if (idx !== -1) state.slots[idx] = slotObj;
+          showToast('Quest updated in table!');
+        } else {
+          state.slots.unshift(slotObj);
+          awardXp(20);
+          showToast('Quest locked in! +20 XP');
+        }
+
+        saveState();
+        renderHud();
+        resetForm();
+        switchTab('table');
+      });
+
+      // Table & Card Delegated Actions
+      function handleRoutineAction(e) {
+        const toggleSlotBtn = e.target.closest('[data-toggle-slot]');
+        if (toggleSlotBtn) {
+          const id = toggleSlotBtn.getAttribute('data-toggle-slot');
+          const slot = state.slots.find(s => s.id === id);
+          if (slot) {
+            const wasDone = slot.status === 'Done';
+            slot.status = wasDone ? 'Planned' : 'Done';
+            if (!wasDone) {
+              awardXp(50);
+              fireConfetti();
+              showToast('Quest Completed! +50 XP');
+            } else {
+              awardXp(-50);
+            }
+            saveState();
+            renderTableAndCards();
+          }
+          return;
+        }
+
+        const toggleSubBtn = e.target.closest('[data-toggle-sub]');
+        if (toggleSubBtn) {
+          const [slotId, subId] = toggleSubBtn.getAttribute('data-toggle-sub').split('::');
+          const slot = state.slots.find(s => s.id === slotId);
+          if (slot && slot.subSlots) {
+            const sub = slot.subSlots.find(x => x.id === subId);
+            if (sub) {
+              const wasDone = sub.status === 'Done';
+              sub.status = wasDone ? 'Planned' : 'Done';
+              awardXp(wasDone ? -15 : 15);
+              if (!wasDone) showToast('Sub-slot crushed! +15 XP');
+              saveState();
+              renderTableAndCards();
+            }
+          }
+          return;
+        }
+
+        const expandBtn = e.target.closest('[data-expand-slot]');
+        if (expandBtn) {
+          const id = expandBtn.getAttribute('data-expand-slot');
+          expandedSlots[id] = expandedSlots[id] === false ? true : false;
+          renderTableAndCards();
+          return;
+        }
+
+        const editBtn = e.target.closest('[data-edit-slot]');
+        if (editBtn) {
+          const id = editBtn.getAttribute('data-edit-slot');
+          const slot = state.slots.find(s => s.id === id);
+          if (slot) {
+            document.getElementById('editing-slot-id').value = slot.id;
+            document.getElementById('form-mode-title').textContent = 'Edit Study Quest';
+            document.getElementById('submit-btn-text').textContent = 'Update Quest in Table';
+            document.getElementById('field-date').value = slot.date;
+            document.getElementById('field-category').value = slot.category;
+            document.getElementById('field-title').value = slot.title;
+            document.getElementById('field-start').value = slot.start;
+            document.getElementById('field-end').value = slot.end;
+            setFormStatus(slot.status);
+            draftSubSlots = JSON.parse(JSON.stringify(slot.subSlots || []));
+            renderDynamicFormFields(slot.customValues || {});
+            renderDraftSubSlots();
+            switchTab('form');
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-slot]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-delete-slot');
+          state.slots = state.slots.filter(s => s.id !== id);
+          saveState();
+          renderHud();
+          renderTableAndCards();
+          showToast('Quest removed');
+        }
+      }
+
+      document.getElementById('table-mode-container').addEventListener('click', handleRoutineAction);
+      document.getElementById('cards-mode-container').addEventListener('click', handleRoutineAction);
+
+      document.getElementById('btn-mode-table').addEventListener('click', () => {
+        tableDisplayMode = 'table';
+        document.getElementById('table-mode-container').classList.remove('hidden');
+        document.getElementById('cards-mode-container').classList.add('hidden');
+        document.getElementById('btn-mode-table').className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-violet-500 text-white transition';
+        document.getElementById('btn-mode-cards').className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition';
+      });
+
+      document.getElementById('btn-mode-cards').addEventListener('click', () => {
+        tableDisplayMode = 'cards';
+        document.getElementById('table-mode-container').classList.add('hidden');
+        document.getElementById('cards-mode-container').classList.remove('hidden');
+        document.getElementById('btn-mode-cards').className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-violet-500 text-white transition';
+        document.getElementById('btn-mode-table').className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-white transition';
+      });
+
+      document.getElementById('filter-search').addEventListener('input', renderTableAndCards);
+      document.getElementById('filter-category').addEventListener('change', renderTableAndCards);
+      document.getElementById('filter-status').addEventListener('change', renderTableAndCards);
+      document.getElementById('btn-jump-add').addEventListener('click', () => { resetForm(); switchTab('form'); });
+
+      // Customize Fields
+      document.getElementById('new-custom-type').addEventListener('change', e => {
+        const optEl = document.getElementById('new-custom-options');
+        if (e.target.value === 'select') optEl.classList.remove('hidden');
+        else optEl.classList.add('hidden');
+      });
+
+      document.getElementById('btn-create-custom-field').addEventListener('click', () => {
+        const label = document.getElementById('new-custom-label').value.trim();
+        const type = document.getElementById('new-custom-type').value;
+        const optsRaw = document.getElementById('new-custom-options').value.trim();
+        if (!label) {
+          showToast('Please enter a field name', 'error');
+          return;
+        }
+        const id = 'custom_' + label.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-4);
+        const field = {
+          id,
+          label,
+          type,
+          options: type === 'select' ? optsRaw.split(',').map(s => s.trim()).filter(Boolean) : undefined,
+          enabled: true,
+          system: false
+        };
+        state.fields.push(field);
+        saveState();
+        document.getElementById('new-custom-label').value = '';
+        document.getElementById('new-custom-options').value = '';
+        renderCustomize();
+        renderDynamicFormFields({});
+        showToast('Added "' + label + '" to Form & Table!');
+      });
+
+      document.getElementById('customize-fields-list').addEventListener('click', e => {
+        const toggleBtn = e.target.closest('[data-toggle-field]');
+        if (toggleBtn) {
+          const id = toggleBtn.getAttribute('data-toggle-field');
+          const f = state.fields.find(x => x.id === id);
+          if (f) {
+            f.enabled = !f.enabled;
+            saveState();
+            renderCustomize();
+            renderDynamicFormFields({});
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-field]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-del-field');
+          state.fields = state.fields.filter(x => x.id !== id);
+          saveState();
+          renderCustomize();
+          renderDynamicFormFields({});
+          showToast('Custom field removed');
+        }
+      });
+
+      // Exports: PDF, Excel (.xlsx), Google Sheets (.csv)
+      function buildExportRows() {
+        const enabledFields = state.fields.filter(f => f.enabled);
+        const rows = [];
+        state.slots.forEach(slot => {
+          const base = {
+            Level: 'MAIN SLOT',
+            Date: slot.date,
+            Time: slot.start + ' - ' + slot.end,
+            Title: slot.title,
+            StudyType: slot.category,
+            Status: slot.status
+          };
+          enabledFields.forEach(f => {
+            base[f.label] = (slot.customValues && slot.customValues[f.id]) || '';
+          });
+          rows.push(base);
+          (slot.subSlots || []).forEach(sub => {
+            const subRow = {
+              Level: '  ↳ SUB-SLOT',
+              Date: slot.date,
+              Time: sub.start + ' - ' + sub.end,
+              Title: sub.title,
+              StudyType: slot.category,
+              Status: sub.status
+            };
+            enabledFields.forEach(f => { subRow[f.label] = ''; });
+            rows.push(subRow);
+          });
+        });
+        return rows;
+      }
+
+      document.getElementById('btn-export-xlsx').addEventListener('click', () => {
+        if (!state.slots.length) return showToast('Add at least 1 quest first', 'error');
+        if (typeof XLSX === 'undefined') return showToast('Excel library loading, try again', 'error');
+        const rows = buildExportRows();
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Student Routine');
+        XLSX.writeFile(wb, 'StudyRush_Routine_' + todayISO + '.xlsx');
+        showToast('Excel (.xlsx) downloaded!');
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        if (!state.slots.length) return showToast('Add at least 1 quest first', 'error');
+        const rows = buildExportRows();
+        const headers = Object.keys(rows[0]);
+        const csvLines = [
+          headers.map(h => '"' + String(h).replace(/"/g, '""') + '"').join(','),
+          ...rows.map(r => headers.map(h => '"' + String(r[h] || '').replace(/"/g, '""') + '"').join(','))
+        ];
+        const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'StudyRush_GoogleSheets_' + todayISO + '.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV ready for Google Sheets!');
+      });
+
+      document.getElementById('btn-export-pdf').addEventListener('click', () => {
+        if (!state.slots.length) return showToast('Add at least 1 quest first', 'error');
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          window.print();
+          return;
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape' });
+        doc.setFontSize(16);
+        doc.text('StudyRush — Student Routine Timetable', 14, 16);
+        doc.setFontSize(10);
+        doc.text('Generated on ' + todayISO + ' • Level ' + (Math.floor(state.xp / 200) + 1) + ' (' + state.xp + ' XP)', 14, 23);
+
+        const rows = buildExportRows();
+        const cols = Object.keys(rows[0]);
+        const body = rows.map(r => cols.map(c => r[c]));
+        doc.autoTable({
+          head: [cols],
+          body,
+          startY: 28,
+          styles: { fontSize: 8, cellPadding: 2.5 },
+          headStyles: { fillColor: [139, 92, 246] }
+        });
+        doc.save('StudyRush_Timetable_' + todayISO + '.pdf');
+        showToast('PDF Timetable downloaded!');
+      });
+
+      // Focus Timer Modal
+      function updateFocusDisplay() {
+        const m = String(Math.floor(focusSeconds / 60)).padStart(2, '0');
+        const s = String(focusSeconds % 60).padStart(2, '0');
+        document.getElementById('focus-display').textContent = m + ':' + s;
+      }
+
+      document.getElementById('btn-focus-timer-open').addEventListener('click', () => {
+        document.getElementById('focus-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-focus-close').addEventListener('click', () => {
+        document.getElementById('focus-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-focus-toggle').addEventListener('click', () => {
+        const btn = document.getElementById('btn-focus-toggle');
+        if (focusTimerId) {
+          clearInterval(focusTimerId);
+          focusTimerId = null;
+          btn.textContent = 'Resume';
+        } else {
+          btn.textContent = 'Pause';
+          focusTimerId = setInterval(() => {
+            if (focusSeconds > 0) {
+              focusSeconds--;
+              updateFocusDisplay();
+            } else {
+              clearInterval(focusTimerId);
+              focusTimerId = null;
+              btn.textContent = 'Start';
+              awardXp(30);
+              fireConfetti();
+              showToast('Focus Sprint Complete! +30 XP');
+              focusSeconds = 25 * 60;
+              updateFocusDisplay();
+            }
+          }, 1000);
+        }
+      });
+      document.getElementById('btn-focus-reset').addEventListener('click', () => {
+        if (focusTimerId) { clearInterval(focusTimerId); focusTimerId = null; }
+        focusSeconds = 25 * 60;
+        updateFocusDisplay();
+        document.getElementById('btn-focus-toggle').textContent = 'Start';
+      });
+
+      // Init
+      resetForm();
+      renderHud();
+      renderTableAndCards();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
